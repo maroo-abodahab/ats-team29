@@ -1,0 +1,23 @@
+{
+  "name": "ats-pipeline-service",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Recruitment pipeline: stage workflow, interview scorecards, interview scheduling and notifications (owner: May). Runs as the ats-pipeline-service Lambda.",
+  "main": "src/lambda.js",
+  "scripts": {
+    "dev": "node --env-file-if-exists=.env --watch src/server.js",
+    "start": "node --env-file-if-exists=.env src/server.js",
+    "zip": "node ../../scripts/build-lambda.js pipeline-service"
+  },
+  "dependencies": {
+    "@ats/shared": "file:../shared",
+    "express": "^5.1.0"
+  },
+  "devDependencies": {
+    "@aws-sdk/client-dynamodb": "^3.700.0",
+    "@aws-sdk/client-lambda": "^3.700.0",
+    "@aws-sdk/client-secrets-manager": "^3.700.0",
+    "@aws-sdk/client-sns": "^3.700.0",
+    "@aws-sdk/lib-dynamodb": "^3.700.0"
+  }
+}
