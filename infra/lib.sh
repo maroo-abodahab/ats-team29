@@ -49,7 +49,13 @@ fi
 TOPIC_ARN="arn:aws:sns:$REGION:$ACCOUNT:$TOPIC"
 ALERT_TOPIC_ARN="arn:aws:sns:$REGION:$ACCOUNT:$ALERT_TOPIC"
 
-SECRETS_FILE="$INFRA_DIR/.secrets.local"
+# Local settings: .env at the project root (a copy of .env.example, git-ignored).
+# An older infra/.secrets.local is still used when there is no .env.
+if [ -f "$ROOT_DIR/.env" ] || [ ! -f "$INFRA_DIR/.secrets.local" ]; then
+  SECRETS_FILE="$ROOT_DIR/.env"
+else
+  SECRETS_FILE="$INFRA_DIR/.secrets.local"
+fi
 TMP_DIR="$ROOT_DIR/out/.infra"; mkdir -p "$TMP_DIR"
 
 step() { echo; echo "=== $* ==="; }
@@ -125,7 +131,25 @@ put_secret() { # name, json
   fi
 }
 
-load_local_secrets() { [ -f "$SECRETS_FILE" ] && set -a && . "$SECRETS_FILE" && set +a; return 0; }
+# Read the settings file (tolerates Windows line endings from Notepad).
+load_local_secrets() { [ -f "$SECRETS_FILE" ] && set -a && . <(tr -d '\r' < "$SECRETS_FILE") && set +a; return 0; }
+
+# Make sure the settings file exists (copied from .env.example) and has a local Postgres password.
+ensure_local_settings() {
+  if [ ! -f "$SECRETS_FILE" ]; then
+    cp "$ROOT_DIR/.env.example" "$SECRETS_FILE" || { echo "  .env.example is missing"; return 1; }
+    echo "  created $(basename "$SECRETS_FILE") from .env.example (git-ignored)"
+  fi
+  if ! tr -d '\r' < "$SECRETS_FILE" | grep -qE "^LOCAL_PG_PASSWORD=['\"]?[^'\" ]+"; then
+    local pw; pw=$(node -e "console.log(require('crypto').randomBytes(18).toString('base64url'))")
+    if grep -q '^LOCAL_PG_PASSWORD=' "$SECRETS_FILE"; then
+      sed -i "s/^LOCAL_PG_PASSWORD=.*/LOCAL_PG_PASSWORD='$pw'/" "$SECRETS_FILE"
+    else
+      printf "\nLOCAL_PG_PASSWORD='%s'\n" "$pw" >> "$SECRETS_FILE"
+    fi
+    echo "  generated LOCAL_PG_PASSWORD for the local Postgres container"
+  fi
+}
 
 api_id() { aws apigatewayv2 get-apis --query "Items[?Name=='$API_NAME'].ApiId | [0]" --output text 2>/dev/null; }
 api_url() {

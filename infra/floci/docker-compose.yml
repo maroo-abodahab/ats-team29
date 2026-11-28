@@ -29,14 +29,14 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock   # lets Floci run Lambda functions
 
   # Local stand-in for Neon Postgres (jobs service) until a Neon URL is configured.
-  # Password comes from infra/.secrets.local (git-ignored), never from this file.
+  # Password comes from the git-ignored .env (created from .env.example), never from this file.
   ats-postgres:
     image: postgres:17-alpine
     container_name: ats-postgres
     environment:
       POSTGRES_DB: ats_jobs
       POSTGRES_USER: ats_app
-      POSTGRES_PASSWORD: ${LOCAL_PG_PASSWORD:?run infra/setup-floci.sh, it creates infra/.secrets.local}
+      POSTGRES_PASSWORD: ${LOCAL_PG_PASSWORD:?run infra/setup-floci.sh, it creates .env with this password}
     ports:
       - "127.0.0.1:15432:5432"
     volumes:

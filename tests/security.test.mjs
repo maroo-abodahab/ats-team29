@@ -166,7 +166,7 @@ test('SEC-18 secret exposure review: repository, git history, Lambda config, API
   const hits = files.filter((f) => !f.endsWith('.zip') && fs.existsSync(path.join(ROOT, f)) && patterns.test(fs.readFileSync(path.join(ROOT, f), 'utf8')));
   let historyHits = '';
   try { historyHits = execSync('git log -p --all', { cwd: ROOT, maxBuffer: 64 * 1024 * 1024 }).toString().split('\n').filter((l) => l.startsWith('+') && patterns.test(l)).join('\n'); } catch { historyHits = ''; }
-  const ignored = execSync('git check-ignore infra/.secrets.local infra/demo-accounts.local.json', { cwd: ROOT }).toString().trim().split('\n').length === 2;
+  const ignored = execSync('git check-ignore .env infra/.secrets.local infra/demo-accounts.local.json', { cwd: ROOT }).toString().trim().split('\n').length === 3;
   const env = process.env.API_URL ? '' : execSync('aws lambda get-function-configuration --function-name ats-jobs-service --query Environment.Variables --output json', { env: AWS_ENV }).toString();
   const envHasSecret = /secret|password|apikey|databaseurl/i.test(Object.keys(env ? JSON.parse(env) : {}).join(' ')) || patterns.test(env);
   const me = await call('GET', '/api/auth/me', { token: R.token });

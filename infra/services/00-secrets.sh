@@ -1,23 +1,10 @@
 #!/usr/bin/env bash
 # [Shared, lead: Marwan] Secrets Manager: ats/auth, ats/jobs-db, ats/email
-# Real values live ONLY in Secrets Manager and in infra/.secrets.local (git-ignored).
+# Real values live ONLY in Secrets Manager and in the git-ignored .env (see .env.example).
 source "$(dirname "$0")/../lib.sh"
 step "Secrets Manager"
 
-if [ ! -f "$SECRETS_FILE" ]; then
-  PG_PW=$(node -e "console.log(require('crypto').randomBytes(18).toString('base64url'))")
-  {
-    echo "# Local secrets for the ATS deployment. This file is git-ignored: NEVER commit it."
-    echo "# Fill these in, then run: bash infra/services/00-secrets.sh"
-    echo "NEON_DATABASE_URL=''"
-    echo "BREVO_API_KEY=''"
-    echo "BREVO_SENDER_EMAIL=''"
-    echo "BREVO_SENDER_NAME=\"ATS Recruitment\""
-    echo "# Generated automatically: password of the local Postgres stand-in for Neon"
-    echo "LOCAL_PG_PASSWORD=$PG_PW"
-  } > "$SECRETS_FILE"
-  echo "  created infra/.secrets.local (git-ignored)"
-fi
+ensure_local_settings || exit 1
 load_local_secrets
 
 # ats/auth: two DIFFERENT random 256-bit keys, created once and kept (re-running does not rotate them).
@@ -39,7 +26,7 @@ fi
 put_secret "$SECRET_JOBS_DB" "$(node -e 'console.log(JSON.stringify({databaseUrl: process.argv[1]}))' "$DB_URL")"
 echo "  $SECRET_JOBS_DB -> $DB_KIND"
 
-# ats/email: Brevo key (May). Placeholder until the key is added to .secrets.local
+# ats/email: Brevo key (May). Placeholder until the key is added to .env
 EMAIL_JSON=$(node -e 'console.log(JSON.stringify({brevoApiKey: process.argv[1] || "REPLACE_ME", senderEmail: process.argv[2] || "", senderName: process.argv[3] || "ATS Recruitment"}))' "${BREVO_API_KEY:-}" "${BREVO_SENDER_EMAIL:-}" "${BREVO_SENDER_NAME:-}")
 put_secret "$SECRET_EMAIL" "$EMAIL_JSON"
 if [ -n "${BREVO_API_KEY:-}" ]; then

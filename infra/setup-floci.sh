@@ -8,9 +8,9 @@ source infra/lib.sh
 
 if [ "$TARGET" = "floci" ]; then
   step "Floci"
-  if [ ! -f "$SECRETS_FILE" ]; then bash infra/services/00-secrets.sh >/dev/null 2>&1 || true; fi
-  (cd infra/floci && docker compose --env-file ../.secrets.local up -d) || { echo "Start Docker Desktop first."; exit 1; }
-  for i in $(seq 1 60); do curl -s -o /dev/null http://localhost:4566/_floci/health && break; sleep 2; done
+  ensure_local_settings || exit 1   # .env from .env.example + local Postgres password
+  (cd infra/floci && docker compose --env-file "$SECRETS_FILE" up -d) || { echo "Start Docker Desktop first."; exit 1; }
+  for i in $(seq 1 60); do curl -s http://localhost:4566/_floci/health >/dev/null 2>&1 && break; sleep 2; done
   for i in $(seq 1 30); do docker exec ats-postgres pg_isready -U ats_app -d ats_jobs >/dev/null 2>&1 && break; sleep 2; done
   echo "  Floci and Postgres are up. Console: http://localhost:4566/_floci/ui"
 fi
