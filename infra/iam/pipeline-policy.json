@@ -1,0 +1,45 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "PipelineTablesOnly",
+      "Effect": "Allow",
+      "Action": ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:Query"],
+      "Resource": [
+        "arn:aws:dynamodb:${REGION}:${ACCOUNT}:table/AtsStageHistory", "arn:aws:dynamodb:${REGION}:${ACCOUNT}:table/AtsStageHistory/index/*",
+        "arn:aws:dynamodb:${REGION}:${ACCOUNT}:table/AtsReviews",
+        "arn:aws:dynamodb:${REGION}:${ACCOUNT}:table/AtsInterviews", "arn:aws:dynamodb:${REGION}:${ACCOUNT}:table/AtsInterviews/index/*"
+      ]
+    },
+    {
+      "Sid": "ReadNotificationLogOnly",
+      "Effect": "Allow",
+      "Action": "dynamodb:Query",
+      "Resource": "arn:aws:dynamodb:${REGION}:${ACCOUNT}:table/AtsNotifications/index/*"
+    },
+    {
+      "Sid": "PublishCandidateNotificationsOnly",
+      "Effect": "Allow",
+      "Action": "sns:Publish",
+      "Resource": "arn:aws:sns:${REGION}:${ACCOUNT}:ats-pipeline-notifications"
+    },
+    {
+      "Sid": "ReadAuthSecretOnly",
+      "Effect": "Allow",
+      "Action": "secretsmanager:GetSecretValue",
+      "Resource": "arn:aws:secretsmanager:${REGION}:${ACCOUNT}:secret:ats/auth*"
+    },
+    {
+      "Sid": "CallCandidatesAndJobs",
+      "Effect": "Allow",
+      "Action": "lambda:InvokeFunction",
+      "Resource": ["arn:aws:lambda:${REGION}:${ACCOUNT}:function:ats-candidates-service", "arn:aws:lambda:${REGION}:${ACCOUNT}:function:ats-jobs-service"]
+    },
+    {
+      "Sid": "OwnLogGroupOnly",
+      "Effect": "Allow",
+      "Action": ["logs:CreateLogGroup", "logs:CreateLogStream", "logs:PutLogEvents"],
+      "Resource": "arn:aws:logs:${REGION}:${ACCOUNT}:log-group:/aws/lambda/ats-pipeline-service:*"
+    }
+  ]
+}
